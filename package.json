@@ -1,0 +1,14 @@
+{
+  "name": "klara",
+  "private": true,
+  "scripts": {
+    "dev:pos": "pnpm --filter klara-pos dev",
+    "dev:ops": "pnpm --filter klara-ops dev",
+    "build": "pnpm -r build",
+    "lint": "pnpm -r lint"
+  },
+  "devDependencies": {
+    "typescript": "^5.4.0",
+    "prettier": "^3.2.0"
+  }
+}
