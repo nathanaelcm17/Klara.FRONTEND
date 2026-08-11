@@ -4,6 +4,7 @@ export * from './components/Select';
 export * from './components/Textarea';
 export * from './components/Modal';
 export * from './components/Card';
+export * from './components/Table';
 export * from './components/StatusBadge';
 export * from './components/IconBox';
 export * from './components/CategoryPill';

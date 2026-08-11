@@ -1,36 +1,45 @@
 import { useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import { Button, Modal, Select, Input, klaraToast, formatDOP } from '@klara/ui';
-import type { Order, PaymentMethod } from '@klara/api-client';
-import { useConfigStore } from '../../stores/config.store';
+import { billingConfigApi } from '@klara/api-client';
+import { usePosStore } from '../../stores/pos.store';
 import { NcfSelector } from './NcfSelector';
 import { useBilling } from './useBilling';
 
 interface PaymentModalProps {
   open: boolean;
-  order: Order;
   onClose: () => void;
   onDone: () => void;
 }
 
-const METHODS: { value: PaymentMethod; label: string }[] = [
-  { value: 'cash', label: 'Efectivo' },
-  { value: 'card', label: 'Tarjeta' },
-  { value: 'transfer', label: 'Transferencia' },
-];
+export function PaymentModal({ open, onClose, onDone }: PaymentModalProps) {
+  const customer = usePosStore(s => s.selectedCustomer);
+  const orderLines = usePosStore(s => s.orderLines);
+  const getTotal = usePosStore(s => s.getTotal);
 
-export function PaymentModal({ open, order, onClose, onDone }: PaymentModalProps) {
-  const [method, setMethod] = useState<PaymentMethod>('cash');
-  const [ncfType, setNcfType] = useState('');
-  const [amountTendered, setAmountTendered] = useState(order.total);
-  const { pay } = useBilling();
-  const showDiscountField = useConfigStore(s => s.hasFeature('showDiscountField'));
+  const [paymentMethodId, setPaymentMethodId] = useState('');
+  const [fiscalSeriesId, setFiscalSeriesId] = useState('');
+  const [amountTendered, setAmountTendered] = useState(getTotal());
+
+  const { data: paymentMethods } = useQuery({ queryKey: ['billing-config', 'payment-methods'], queryFn: billingConfigApi.getPaymentMethods });
+  const { checkout } = useBilling();
+
+  const total = getTotal();
+  const change = Math.max(0, amountTendered - total);
 
   function handlePay() {
-    pay.mutate(
-      { orderId: order.orderId, method, amountTendered, ncfType: ncfType || undefined },
+    checkout.mutate(
       {
-        onSuccess: invoice => {
-          klaraToast.success(`Pago registrado. Cambio: ${formatDOP(invoice.change)}`);
+        customerName: customer?.fullName,
+        customerPhone: customer?.phone,
+        items: orderLines.map(l => ({ description: l.itemName, quantity: l.quantity, unitPrice: l.unitPrice, discountAmount: 0, itemId: l.itemId })),
+        fiscalSeriesId,
+        paymentMethodId,
+        amount: total,
+      },
+      {
+        onSuccess: doc => {
+          klaraToast.success(doc.ncf ? `Cobrado — NCF ${doc.ncf}. Cambio: ${formatDOP(change)}` : `Cobrado. Cambio: ${formatDOP(change)}`);
           onDone();
         },
         onError: (err: Error) => klaraToast.error(err.message),
@@ -38,38 +47,30 @@ export function PaymentModal({ open, order, onClose, onDone }: PaymentModalProps
     );
   }
 
+  const methodOptions = (paymentMethods ?? []).map(m => ({ value: m.paymentMethodId, label: m.name }));
+
   return (
     <Modal
       open={open}
       onClose={onClose}
-      title="Cobrar orden"
+      title="Cobrar"
       footer={
         <>
           <Button variant="ghost" onClick={onClose}>
             Cancelar
           </Button>
-          <Button loading={pay.isPending} onClick={handlePay}>
-            Cobrar {formatDOP(order.total)}
+          <Button loading={checkout.isPending} disabled={!paymentMethodId} onClick={handlePay}>
+            Cobrar {formatDOP(total)}
           </Button>
         </>
       }
     >
       <div className="flex flex-col gap-4">
-        <p className="text-heading text-slate-950">Total: {formatDOP(order.total)}</p>
-        <Select
-          label="Método de pago"
-          value={method}
-          onChange={e => setMethod(e.target.value as PaymentMethod)}
-          options={METHODS}
-        />
-        <NcfSelector value={ncfType} onChange={setNcfType} />
-        <Input
-          label="Monto recibido"
-          type="number"
-          value={amountTendered}
-          onChange={e => setAmountTendered(Number(e.target.value))}
-        />
-        {showDiscountField && <Input label="Descuento (opcional)" type="number" placeholder="0.00" />}
+        <p className="text-heading text-slate-950">Total: {formatDOP(total)}</p>
+        <Select label="Método de pago" placeholder="Selecciona..." value={paymentMethodId} onChange={e => setPaymentMethodId(e.target.value)} options={methodOptions} />
+        <NcfSelector value={fiscalSeriesId} onChange={setFiscalSeriesId} />
+        <Input label="Monto recibido" type="number" value={amountTendered} onChange={e => setAmountTendered(Number(e.target.value))} />
+        {amountTendered > total && <p className="text-body text-slate-500">Cambio: {formatDOP(change)}</p>}
       </div>
     </Modal>
   );

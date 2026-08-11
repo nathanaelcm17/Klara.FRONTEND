@@ -1,8 +1,6 @@
 import { useState } from 'react';
-import { Button, Modal, klaraToast, formatDOP } from '@klara/ui';
-import type { Order } from '@klara/api-client';
+import { Button, Modal, formatDOP } from '@klara/ui';
 import { usePosStore } from '../../stores/pos.store';
-import { useOrder } from './useOrder';
 import { PaymentModal } from '../billing/PaymentModal';
 
 interface ConfirmOrderModalProps {
@@ -10,44 +8,23 @@ interface ConfirmOrderModalProps {
   onClose: () => void;
 }
 
+// El módulo de Orders todavía no existe en el backend — "confirmar" aquí solo
+// pasa al paso de cobro, que crea el documento de facturación directamente
+// desde el carrito (ver useBilling.ts). Cuando exista Orders, este paso
+// pasará a confirmar la orden en el backend antes de cobrar.
 export function ConfirmOrderModal({ open, onClose }: ConfirmOrderModalProps) {
-  const [confirmedOrder, setConfirmedOrder] = useState<Order | null>(null);
+  const [showPayment, setShowPayment] = useState(false);
   const customer = usePosStore(s => s.selectedCustomer);
   const orderLines = usePosStore(s => s.orderLines);
-  const priority = usePosStore(s => s.priority);
-  const promisedAt = usePosStore(s => s.promisedAt);
   const getTotal = usePosStore(s => s.getTotal);
-  const { createAndConfirm } = useOrder();
 
-  function handleConfirm() {
-    if (!customer) return;
-    createAndConfirm.mutate(
-      {
-        customerId: customer.customerId,
-        priority,
-        promisedAt: promisedAt ? promisedAt.toISOString() : null,
-        lines: orderLines.map(l => ({ itemId: l.itemId, quantity: l.quantity, extensions: l.extensions })),
-      },
-      {
-        onSuccess: order => {
-          klaraToast.success('Orden confirmada');
-          setConfirmedOrder(order);
-          onClose();
-        },
-        onError: (err: Error) => klaraToast.error(err.message),
-      }
-    );
+  function handleDone() {
+    setShowPayment(false);
+    onClose();
   }
 
-  if (confirmedOrder) {
-    return (
-      <PaymentModal
-        open
-        order={confirmedOrder}
-        onClose={() => setConfirmedOrder(null)}
-        onDone={() => setConfirmedOrder(null)}
-      />
-    );
+  if (showPayment) {
+    return <PaymentModal open onClose={() => setShowPayment(false)} onDone={handleDone} />;
   }
 
   return (
@@ -60,9 +37,7 @@ export function ConfirmOrderModal({ open, onClose }: ConfirmOrderModalProps) {
           <Button variant="ghost" onClick={onClose}>
             Cancelar
           </Button>
-          <Button loading={createAndConfirm.isPending} onClick={handleConfirm}>
-            Confirmar
-          </Button>
+          <Button onClick={() => setShowPayment(true)}>Confirmar</Button>
         </>
       }
     >

@@ -1,8 +1,18 @@
 import { http } from './http';
-import type { Invoice, NcfType, PaymentDto } from './types/billing.types';
+import type {
+  AddBillingDocumentPaymentDto,
+  BillingDocument,
+  CreateBillingDocumentDto,
+  CreateCreditNoteDto,
+  EmitBillingDocumentDto,
+} from './types/billing.types';
 
 export const billingApi = {
-  getNcfTypes: () => http.get<NcfType[]>('/api/v1/billing/ncf-types'),
-
-  pay: (dto: PaymentDto) => http.post<Invoice>('/api/v1/billing/pay', dto),
+  getDocuments: () => http.get<BillingDocument[]>('/api/v1/billing/documents'),
+  getDocumentById: (id: string) => http.get<BillingDocument>(`/api/v1/billing/documents/${id}`),
+  createDocument: (dto: CreateBillingDocumentDto) => http.post<BillingDocument>('/api/v1/billing/documents', dto),
+  emitDocument: (id: string, dto: EmitBillingDocumentDto) => http.post<BillingDocument>(`/api/v1/billing/documents/${id}/emit`, dto),
+  addPayment: (id: string, dto: AddBillingDocumentPaymentDto) => http.post<BillingDocument>(`/api/v1/billing/documents/${id}/payments`, dto),
+  voidDocument: (id: string, reason?: string) => http.post<BillingDocument>(`/api/v1/billing/documents/${id}/void`, { reason }),
+  createCreditNote: (id: string, dto: CreateCreditNoteDto) => http.post<BillingDocument>(`/api/v1/billing/documents/${id}/credit-notes`, dto),
 };
