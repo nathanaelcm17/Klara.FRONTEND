@@ -1,4 +1,4 @@
-import { forwardRef } from 'react';
+import { forwardRef, useId } from 'react';
 import { cn } from '../utils/cn';
 
 interface InputProps extends React.InputHTMLAttributes<HTMLInputElement> {
@@ -10,7 +10,11 @@ interface InputProps extends React.InputHTMLAttributes<HTMLInputElement> {
 
 export const Input = forwardRef<HTMLInputElement, InputProps>(
   ({ label, error, icon, suffix, className, id, ...props }, ref) => {
-    const inputId = id ?? props.name;
+    const generatedId = useId();
+    const inputId = id ?? props.name ?? `input-${generatedId}`;
+    const errorId = `${inputId}-error`;
+    const describedBy = [props['aria-describedby'], error ? errorId : null].filter(Boolean).join(' ') || undefined;
+
     return (
       <div className="w-full">
         {label && (
@@ -31,11 +35,17 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
               error && 'border-danger-border focus:border-danger-border focus:ring-danger-bg',
               className
             )}
+            aria-invalid={error ? 'true' : props['aria-invalid']}
+            aria-describedby={describedBy}
             {...props}
           />
           {suffix && <span className="absolute right-3 text-slate-400">{suffix}</span>}
         </div>
-        {error && <p className="mt-1 text-caption text-danger-text">{error}</p>}
+        {error && (
+          <p id={errorId} className="mt-1 text-caption text-danger-text" role="alert">
+            {error}
+          </p>
+        )}
       </div>
     );
   }

@@ -6,6 +6,7 @@ import { Button, Input, Modal, Select, StatusBadge, Table, klaraToast, formatDat
 import { Plus } from 'lucide-react';
 import type { FiscalSeries } from '@klara/api-client';
 import { useCreateFiscalSeries, useDocumentTypes, useFiscalSeries, useUpdateFiscalSeries } from '../features/billing/useFiscalSeries';
+import { handleFormMutationError } from '../lib/formError';
 
 const schema = z.object({
   fiscalDocumentTypeId: z.string().min(1, 'Selecciona un tipo'),
@@ -19,14 +20,14 @@ const schema = z.object({
 type FormValues = z.infer<typeof schema>;
 
 export function FiscalSeriesPage() {
-  const { data: series, isLoading } = useFiscalSeries();
+  const { data: series, isLoading, isError, refetch } = useFiscalSeries();
   const { data: documentTypes } = useDocumentTypes();
   const createSeries = useCreateFiscalSeries();
   const updateSeries = useUpdateFiscalSeries();
 
   const [modalOpen, setModalOpen] = useState(false);
 
-  const { register, control, handleSubmit, reset, formState: { errors } } = useForm<FormValues>({
+  const { register, control, handleSubmit, reset, setError, formState: { errors } } = useForm<FormValues>({
     resolver: zodResolver(schema),
     defaultValues: { padding: 8, sequenceFrom: 1, sequenceTo: 5000, isDefault: false },
   });
@@ -42,7 +43,7 @@ export function FiscalSeriesPage() {
         klaraToast.success('Serie fiscal creada');
         setModalOpen(false);
       },
-      onError: (err: Error) => klaraToast.error(err.message),
+      onError: err => handleFormMutationError<FormValues>(err, setError),
     });
   }
 
@@ -51,7 +52,7 @@ export function FiscalSeriesPage() {
       { id: s.fiscalSeriesId, dto: { expiresAt: s.expiresAt, isActive: !s.isActive, isDefault: s.isDefault } },
       {
         onSuccess: () => klaraToast.success(s.isActive ? 'Serie desactivada' : 'Serie activada'),
-        onError: (err: Error) => klaraToast.error(err.message),
+        onError: err => handleFormMutationError(err),
       }
     );
   }
@@ -98,7 +99,15 @@ export function FiscalSeriesPage() {
         </Button>
       </div>
 
-      <Table columns={columns} rows={series ?? []} rowKey={s => s.fiscalSeriesId} loading={isLoading} />
+      <Table
+        columns={columns}
+        rows={series ?? []}
+        rowKey={s => s.fiscalSeriesId}
+        loading={isLoading}
+        errorMessage={isError ? 'No se pudieron cargar las series fiscales.' : undefined}
+        onRetry={isError ? () => refetch() : undefined}
+        emptyMessage="No hay series fiscales registradas"
+      />
 
       <Modal
         open={modalOpen}

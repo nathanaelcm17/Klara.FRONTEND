@@ -8,6 +8,7 @@ import type { InventoryEntry } from '@klara/api-client';
 import { useItems } from '../features/catalog/useItems';
 import { useSuppliers } from '../features/inventory/useSuppliers';
 import { useCreateEntry, useEntries } from '../features/inventory/useEntries';
+import { handleFormMutationError } from '../lib/formError';
 
 const schema = z.object({
   itemId: z.string().min(1, 'Selecciona un producto'),
@@ -22,7 +23,7 @@ const schema = z.object({
 type FormValues = z.infer<typeof schema>;
 
 export function InventoryEntriesPage() {
-  const { data: entries, isLoading } = useEntries();
+  const { data: entries, isLoading, isError, refetch } = useEntries();
   const { data: items } = useItems();
   const { data: suppliers } = useSuppliers();
   const createEntry = useCreateEntry();
@@ -34,6 +35,7 @@ export function InventoryEntriesPage() {
     handleSubmit,
     control,
     reset,
+    setError,
     formState: { errors },
   } = useForm<FormValues>({ resolver: zodResolver(schema) });
 
@@ -58,7 +60,7 @@ export function InventoryEntriesPage() {
           klaraToast.success('Entrada registrada — stock y costo promedio actualizados');
           setModalOpen(false);
         },
-        onError: (err: Error) => klaraToast.error(err.message),
+        onError: err => handleFormMutationError<FormValues>(err, setError),
       }
     );
   }
@@ -89,7 +91,15 @@ export function InventoryEntriesPage() {
         </Button>
       </div>
 
-      <Table columns={columns} rows={entries ?? []} rowKey={e => e.entryId} loading={isLoading} emptyMessage="Sin entradas registradas" />
+      <Table
+        columns={columns}
+        rows={entries ?? []}
+        rowKey={e => e.entryId}
+        loading={isLoading}
+        errorMessage={isError ? 'No se pudieron cargar las entradas de inventario.' : undefined}
+        onRetry={isError ? () => refetch() : undefined}
+        emptyMessage="Sin entradas registradas"
+      />
 
       <Modal
         open={modalOpen}

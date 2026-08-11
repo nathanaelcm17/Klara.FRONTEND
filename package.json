@@ -6,7 +6,9 @@
     "dev:ops": "pnpm --filter klara-ops dev",
     "dev:admin": "pnpm --filter klara-admin dev",
     "build": "pnpm -r build",
-    "lint": "pnpm -r lint"
+    "lint": "pnpm -r lint",
+    "test:e2e": "playwright test",
+    "test:e2e:headed": "playwright test --headed"
   },
   "devDependencies": {
     "typescript": "^5.4.0",

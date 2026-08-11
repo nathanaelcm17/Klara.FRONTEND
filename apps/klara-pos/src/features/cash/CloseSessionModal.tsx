@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Button, Modal, Input, Textarea, klaraToast, formatDOP } from '@klara/ui';
 import { useCashSession } from './useCashSession';
+import { handleFormMutationError } from '../../lib/formError';
 
 const DENOMINATIONS = [2000, 1000, 500, 200, 100, 50, 25];
 
@@ -26,7 +27,7 @@ export function CloseSessionModal({ open, onClose, terminalId, sessionId }: Clos
           klaraToast.success('Caja cerrada');
           onClose();
         },
-        onError: (err: Error) => klaraToast.error(err.message),
+        onError: err => handleFormMutationError(err),
       }
     );
   }

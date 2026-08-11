@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { NavLink, Outlet } from 'react-router-dom';
 import { Avatar, cn } from '@klara/ui';
 import { Bell, LogOut, ShoppingCart, ClipboardList, Factory } from 'lucide-react';
@@ -12,6 +12,32 @@ export function POSLayout() {
   const logout = useAuthStore(s => s.logout);
   const tenantName = useConfigStore(s => s.config?.tenant.name);
   const showProduction = useConfigStore(s => s.hasFeature('showProductionTab'));
+
+  useEffect(() => {
+    const handler = (event: KeyboardEvent) => {
+      const target = event.target as HTMLElement | null;
+      const isTyping =
+        target?.tagName === 'INPUT' ||
+        target?.tagName === 'TEXTAREA' ||
+        target?.getAttribute('contenteditable') === 'true';
+
+      if (event.key === '/' && !isTyping) {
+        event.preventDefault();
+        document.getElementById('customer-search-input')?.focus();
+      }
+
+      if ((event.ctrlKey || event.metaKey) && event.key === 'Enter') {
+        const confirmButton = document.getElementById('confirm-order-button') as HTMLButtonElement | null;
+        if (confirmButton && !confirmButton.disabled) {
+          event.preventDefault();
+          confirmButton.click();
+        }
+      }
+    };
+
+    window.addEventListener('keydown', handler);
+    return () => window.removeEventListener('keydown', handler);
+  }, []);
 
   const navItemClass = ({ isActive }: { isActive: boolean }) =>
     cn(

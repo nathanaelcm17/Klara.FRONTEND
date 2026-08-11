@@ -1,4 +1,4 @@
-import { forwardRef } from 'react';
+import { forwardRef, useId } from 'react';
 import { cn } from '../utils/cn';
 
 interface SelectOption {
@@ -15,7 +15,11 @@ interface SelectProps extends React.SelectHTMLAttributes<HTMLSelectElement> {
 
 export const Select = forwardRef<HTMLSelectElement, SelectProps>(
   ({ label, error, options, placeholder = 'Seleccionar...', className, id, ...props }, ref) => {
-    const selectId = id ?? props.name;
+    const generatedId = useId();
+    const selectId = id ?? props.name ?? `select-${generatedId}`;
+    const errorId = `${selectId}-error`;
+    const describedBy = [props['aria-describedby'], error ? errorId : null].filter(Boolean).join(' ') || undefined;
+
     return (
       <div className="w-full">
         {label && (
@@ -32,6 +36,8 @@ export const Select = forwardRef<HTMLSelectElement, SelectProps>(
             error && 'border-danger-border focus:border-danger-border focus:ring-danger-bg',
             className
           )}
+          aria-invalid={error ? 'true' : props['aria-invalid']}
+          aria-describedby={describedBy}
           {...props}
         >
           <option value="">{placeholder}</option>
@@ -41,7 +47,11 @@ export const Select = forwardRef<HTMLSelectElement, SelectProps>(
             </option>
           ))}
         </select>
-        {error && <p className="mt-1 text-caption text-danger-text">{error}</p>}
+        {error && (
+          <p id={errorId} className="mt-1 text-caption text-danger-text" role="alert">
+            {error}
+          </p>
+        )}
       </div>
     );
   }

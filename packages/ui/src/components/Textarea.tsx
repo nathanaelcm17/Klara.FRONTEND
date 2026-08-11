@@ -1,4 +1,4 @@
-import { forwardRef } from 'react';
+import { forwardRef, useId } from 'react';
 import { cn } from '../utils/cn';
 
 interface TextareaProps extends React.TextareaHTMLAttributes<HTMLTextAreaElement> {
@@ -8,7 +8,11 @@ interface TextareaProps extends React.TextareaHTMLAttributes<HTMLTextAreaElement
 
 export const Textarea = forwardRef<HTMLTextAreaElement, TextareaProps>(
   ({ label, error, className, id, rows = 3, ...props }, ref) => {
-    const textareaId = id ?? props.name;
+    const generatedId = useId();
+    const textareaId = id ?? props.name ?? `textarea-${generatedId}`;
+    const errorId = `${textareaId}-error`;
+    const describedBy = [props['aria-describedby'], error ? errorId : null].filter(Boolean).join(' ') || undefined;
+
     return (
       <div className="w-full">
         {label && (
@@ -26,9 +30,15 @@ export const Textarea = forwardRef<HTMLTextAreaElement, TextareaProps>(
             error && 'border-danger-border focus:border-danger-border focus:ring-danger-bg',
             className
           )}
+          aria-invalid={error ? 'true' : props['aria-invalid']}
+          aria-describedby={describedBy}
           {...props}
         />
-        {error && <p className="mt-1 text-caption text-danger-text">{error}</p>}
+        {error && (
+          <p id={errorId} className="mt-1 text-caption text-danger-text" role="alert">
+            {error}
+          </p>
+        )}
       </div>
     );
   }

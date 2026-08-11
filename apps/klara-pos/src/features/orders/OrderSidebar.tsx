@@ -49,6 +49,7 @@ export function OrderSidebar() {
           </div>
         </div>
         <Button
+          id="confirm-order-button"
           className="w-full mt-4"
           size="lg"
           disabled={!customer || orderLines.length === 0}

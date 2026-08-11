@@ -5,6 +5,7 @@ import { billingConfigApi } from '@klara/api-client';
 import { usePosStore } from '../../stores/pos.store';
 import { NcfSelector } from './NcfSelector';
 import { useBilling } from './useBilling';
+import { handleFormMutationError } from '../../lib/formError';
 
 interface PaymentModalProps {
   open: boolean;
@@ -42,7 +43,7 @@ export function PaymentModal({ open, onClose, onDone }: PaymentModalProps) {
           klaraToast.success(doc.ncf ? `Cobrado — NCF ${doc.ncf}. Cambio: ${formatDOP(change)}` : `Cobrado. Cambio: ${formatDOP(change)}`);
           onDone();
         },
-        onError: (err: Error) => klaraToast.error(err.message),
+        onError: err => handleFormMutationError(err),
       }
     );
   }

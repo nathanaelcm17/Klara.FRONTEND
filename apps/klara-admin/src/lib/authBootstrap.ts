@@ -1,5 +1,6 @@
 import { authApi, configureAuthSession } from '@klara/api-client';
 import { useAuthStore } from '../stores/auth.store';
+import { useConfigStore } from '../stores/config.store';
 
 configureAuthSession({
   onRefresh: async () => {
@@ -11,6 +12,7 @@ configureAuthSession({
   },
   onLogout: () => {
     useAuthStore.getState().logout();
+    useConfigStore.getState().clearConfig();
     window.location.href = '/login';
   },
 });

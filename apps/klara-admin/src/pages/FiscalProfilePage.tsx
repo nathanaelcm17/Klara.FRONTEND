@@ -4,6 +4,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { Button, Card, Input, klaraToast, Textarea } from '@klara/ui';
 import { useFiscalProfile, useUpsertFiscalProfile } from '../features/billing/useFiscalProfile';
+import { handleFormMutationError } from '../lib/formError';
 
 const schema = z.object({
   legalName: z.string().min(1, 'Requerido').max(200),
@@ -21,7 +22,7 @@ export function FiscalProfilePage() {
   const { data: profile, isLoading } = useFiscalProfile();
   const upsert = useUpsertFiscalProfile();
 
-  const { register, handleSubmit, reset, formState: { errors } } = useForm<FormValues>({
+  const { register, handleSubmit, reset, setError, formState: { errors } } = useForm<FormValues>({
     resolver: zodResolver(schema),
     defaultValues: { voidWindowDays: 3 },
   });
@@ -53,7 +54,7 @@ export function FiscalProfilePage() {
       },
       {
         onSuccess: () => klaraToast.success('Datos fiscales guardados'),
-        onError: (err: Error) => klaraToast.error(err.message),
+        onError: err => handleFormMutationError<FormValues>(err, setError),
       }
     );
   }

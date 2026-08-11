@@ -8,6 +8,7 @@ import { customersApi } from '@klara/api-client';
 import type { Customer } from '@klara/api-client';
 import { useConfigStore } from '../../stores/config.store';
 import { DynamicField } from '../orders/DynamicField';
+import { handleFormMutationError } from '../../lib/formError';
 
 const schema = z.object({
   fullName: z.string().min(2, 'Requerido'),
@@ -39,7 +40,7 @@ export function NewCustomerModal({ open, onClose, onCreated }: NewCustomerModalP
       methods.reset();
       onCreated(customer);
     },
-    onError: (err: Error) => klaraToast.error(err.message),
+    onError: err => handleFormMutationError<FormValues>(err, methods.setError),
   });
 
   function onSubmit(values: FormValues) {

@@ -12,6 +12,14 @@ export function useProductionBoard(branchId: string) {
   });
 }
 
+export function useProductionHistory(itemId: string | null) {
+  return useQuery({
+    queryKey: ['production', 'history', itemId],
+    queryFn: () => operationsApi.getHistory(itemId as string),
+    enabled: !!itemId,
+  });
+}
+
 export function useProductionActions(branchId: string) {
   const queryClient = useQueryClient();
 

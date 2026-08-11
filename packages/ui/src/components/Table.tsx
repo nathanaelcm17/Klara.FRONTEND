@@ -14,6 +14,8 @@ interface TableProps<T> {
   rows: T[];
   rowKey: (row: T) => string;
   loading?: boolean;
+  errorMessage?: string;
+  onRetry?: () => void;
   emptyMessage?: string;
   onRowClick?: (row: T) => void;
 }
@@ -25,9 +27,13 @@ export function Table<T>({
   rows,
   rowKey,
   loading,
+  errorMessage,
+  onRetry,
   emptyMessage = 'Sin datos para mostrar',
   onRowClick,
 }: TableProps<T>) {
+  const isInteractive = Boolean(onRowClick);
+
   return (
     <div className="overflow-x-auto rounded-card border border-border bg-white">
       <table className="w-full min-w-[640px] border-collapse text-left">
@@ -50,6 +56,23 @@ export function Table<T>({
                 <Spinner className="mx-auto" />
               </td>
             </tr>
+          ) : errorMessage ? (
+            <tr>
+              <td colSpan={columns.length} className="px-4 py-10 text-center">
+                <p className="text-body text-danger-text" role="status" aria-live="polite">
+                  {errorMessage}
+                </p>
+                {onRetry && (
+                  <button
+                    onClick={onRetry}
+                    type="button"
+                    className="mt-2 text-caption text-primary font-semibold hover:underline"
+                  >
+                    Reintentar
+                  </button>
+                )}
+              </td>
+            </tr>
           ) : rows.length === 0 ? (
             <tr>
               <td colSpan={columns.length} className="px-4 py-10 text-center text-body text-slate-500">
@@ -61,9 +84,17 @@ export function Table<T>({
               <tr
                 key={rowKey(row)}
                 onClick={() => onRowClick?.(row)}
+                onKeyDown={event => {
+                  if (!isInteractive) return;
+                  if (event.key !== 'Enter' && event.key !== ' ') return;
+
+                  event.preventDefault();
+                  onRowClick?.(row);
+                }}
+                tabIndex={isInteractive ? 0 : undefined}
                 className={cn(
                   'border-b border-border last:border-0 transition-colors',
-                  onRowClick && 'cursor-pointer hover:bg-surface'
+                  isInteractive && 'cursor-pointer hover:bg-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-bg'
                 )}
               >
                 {columns.map(col => (

@@ -6,6 +6,7 @@ import { LoginPage } from './pages/LoginPage';
 import { KanbanPage } from './pages/KanbanPage';
 import { BarcodePage } from './pages/BarcodePage';
 import { OpsLayout } from './layout/OpsLayout';
+import { AppShellGate } from './components/AppShellGate';
 import './lib/authBootstrap';
 
 const queryClient = new QueryClient({
@@ -23,21 +24,23 @@ function ProtectedRoute({ children }: { children: React.ReactNode }) {
 export function App() {
   return (
     <QueryClientProvider client={queryClient}>
-      <BrowserRouter>
-        <Routes>
-          <Route path="/login" element={<LoginPage />} />
-          <Route
-            element={
-              <ProtectedRoute>
-                <OpsLayout />
-              </ProtectedRoute>
-            }
-          >
-            <Route path="/" element={<KanbanPage />} />
-            <Route path="/escanear" element={<BarcodePage />} />
-          </Route>
-        </Routes>
-      </BrowserRouter>
+      <AppShellGate>
+        <BrowserRouter>
+          <Routes>
+            <Route path="/login" element={<LoginPage />} />
+            <Route
+              element={
+                <ProtectedRoute>
+                  <OpsLayout />
+                </ProtectedRoute>
+              }
+            >
+              <Route path="/" element={<KanbanPage />} />
+              <Route path="/escanear" element={<BarcodePage />} />
+            </Route>
+          </Routes>
+        </BrowserRouter>
+      </AppShellGate>
       <KlaraToaster />
     </QueryClientProvider>
   );

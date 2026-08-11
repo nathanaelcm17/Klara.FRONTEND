@@ -6,6 +6,7 @@ import { Button, Input, Modal, StatusBadge, Table, klaraToast, type TableColumn 
 import { Plus } from 'lucide-react';
 import type { PaymentMethodConfig } from '@klara/api-client';
 import { useCreatePaymentMethod, usePaymentMethods, useUpdatePaymentMethod } from '../features/billing/usePaymentMethods';
+import { handleFormMutationError } from '../lib/formError';
 
 const schema = z.object({
   code: z.string().min(1, 'Requerido').max(30),
@@ -16,14 +17,14 @@ const schema = z.object({
 type FormValues = z.infer<typeof schema>;
 
 export function PaymentMethodsPage() {
-  const { data: methods, isLoading } = usePaymentMethods();
+  const { data: methods, isLoading, isError, refetch } = usePaymentMethods();
   const createMethod = useCreatePaymentMethod();
   const updateMethod = useUpdatePaymentMethod();
 
   const [editing, setEditing] = useState<PaymentMethodConfig | null>(null);
   const [modalOpen, setModalOpen] = useState(false);
 
-  const { register, handleSubmit, reset, formState: { errors } } = useForm<FormValues>({ resolver: zodResolver(schema) });
+  const { register, handleSubmit, reset, setError, formState: { errors } } = useForm<FormValues>({ resolver: zodResolver(schema) });
 
   function openCreate() {
     setEditing(null);
@@ -46,7 +47,7 @@ export function PaymentMethodsPage() {
             klaraToast.success('Método de pago actualizado');
             setModalOpen(false);
           },
-          onError: (err: Error) => klaraToast.error(err.message),
+          onError: err => handleFormMutationError<FormValues>(err, setError),
         }
       );
     } else {
@@ -55,7 +56,7 @@ export function PaymentMethodsPage() {
           klaraToast.success('Método de pago creado');
           setModalOpen(false);
         },
-        onError: (err: Error) => klaraToast.error(err.message),
+        onError: err => handleFormMutationError<FormValues>(err, setError),
       });
     }
   }
@@ -78,7 +79,16 @@ export function PaymentMethodsPage() {
         </Button>
       </div>
 
-      <Table columns={columns} rows={methods ?? []} rowKey={m => m.paymentMethodId} loading={isLoading} onRowClick={openEdit} />
+      <Table
+        columns={columns}
+        rows={methods ?? []}
+        rowKey={m => m.paymentMethodId}
+        loading={isLoading}
+        errorMessage={isError ? 'No se pudieron cargar los métodos de pago.' : undefined}
+        onRetry={isError ? () => refetch() : undefined}
+        emptyMessage="No hay métodos de pago configurados"
+        onRowClick={openEdit}
+      />
 
       <Modal
         open={modalOpen}

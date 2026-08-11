@@ -14,6 +14,7 @@ import {
   useReceivePurchaseInvoice,
   useVoidPurchaseInvoice,
 } from '../features/purchasing/usePurchaseInvoices';
+import { handleFormMutationError } from '../lib/formError';
 
 const schema = z.object({
   supplierId: z.string().min(1, 'Selecciona un proveedor'),
@@ -57,7 +58,7 @@ const STATUS_TONES: Record<PurchaseInvoiceStatus, 'neutral' | 'process' | 'succe
 };
 
 export function PurchaseInvoicesPage() {
-  const { data: invoices, isLoading } = usePurchaseInvoices();
+  const { data: invoices, isLoading, isError, refetch } = usePurchaseInvoices();
   const { data: suppliers } = useSuppliers();
   const { data: items } = useItems();
   const createInvoice = useCreatePurchaseInvoice();
@@ -69,7 +70,7 @@ export function PurchaseInvoicesPage() {
   const [payTarget, setPayTarget] = useState<PurchaseInvoice | null>(null);
   const [detail, setDetail] = useState<PurchaseInvoice | null>(null);
 
-  const { register, control, handleSubmit, reset, formState: { errors } } = useForm<FormValues>({
+  const { register, control, handleSubmit, reset, setError, formState: { errors } } = useForm<FormValues>({
     resolver: zodResolver(schema),
     defaultValues: { isrRetention: 0, itbisRetention: 0, items: [{ itemId: '', quantity: 1, unitCost: 0 }] },
   });
@@ -97,7 +98,7 @@ export function PurchaseInvoicesPage() {
           klaraToast.success('Factura de compra creada');
           setModalOpen(false);
         },
-        onError: (err: Error) => klaraToast.error(err.message),
+        onError: err => handleFormMutationError<FormValues>(err, setError),
       }
     );
   }
@@ -105,14 +106,14 @@ export function PurchaseInvoicesPage() {
   function onReceive(invoice: PurchaseInvoice) {
     receiveInvoice.mutate(invoice.purchaseInvoiceId, {
       onSuccess: () => klaraToast.success('Factura recibida — stock y costo promedio actualizados'),
-      onError: (err: Error) => klaraToast.error(err.message),
+      onError: err => handleFormMutationError(err),
     });
   }
 
   function onVoid(invoice: PurchaseInvoice) {
     voidInvoice.mutate(invoice.purchaseInvoiceId, {
       onSuccess: () => klaraToast.success('Factura anulada'),
-      onError: (err: Error) => klaraToast.error(err.message),
+      onError: err => handleFormMutationError(err),
     });
   }
 
@@ -130,7 +131,7 @@ export function PurchaseInvoicesPage() {
           klaraToast.success('Pago registrado');
           setPayTarget(null);
         },
-        onError: (err: Error) => klaraToast.error(err.message),
+        onError: err => handleFormMutationError<PaymentFormValues>(err, payForm.setError),
       }
     );
   }
@@ -183,7 +184,16 @@ export function PurchaseInvoicesPage() {
         </Button>
       </div>
 
-      <Table columns={columns} rows={invoices ?? []} rowKey={i => i.purchaseInvoiceId} loading={isLoading} onRowClick={setDetail} />
+      <Table
+        columns={columns}
+        rows={invoices ?? []}
+        rowKey={i => i.purchaseInvoiceId}
+        loading={isLoading}
+        errorMessage={isError ? 'No se pudieron cargar las facturas de compra.' : undefined}
+        onRetry={isError ? () => refetch() : undefined}
+        emptyMessage="No hay facturas de compra registradas"
+        onRowClick={setDetail}
+      />
 
       <Modal
         open={modalOpen}

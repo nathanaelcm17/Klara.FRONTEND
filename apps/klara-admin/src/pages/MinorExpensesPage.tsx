@@ -12,6 +12,7 @@ import {
   useMinorExpenses,
   useVoidMinorExpense,
 } from '../features/purchasing/useMinorExpenses';
+import { handleFormMutationError } from '../lib/formError';
 
 const schema = z.object({
   categoryId: z.string().optional(),
@@ -27,7 +28,7 @@ const STATUS_LABELS: Record<MinorExpenseStatus, string> = { draft: 'Borrador', i
 const STATUS_TONES: Record<MinorExpenseStatus, 'neutral' | 'success' | 'danger'> = { draft: 'neutral', issued: 'success', voided: 'danger' };
 
 export function MinorExpensesPage() {
-  const { data: expenses, isLoading } = useMinorExpenses();
+  const { data: expenses, isLoading, isError, refetch } = useMinorExpenses();
   const { data: categories } = useMinorExpenseCategories();
   const createExpense = useCreateMinorExpense();
   const issueExpense = useIssueMinorExpense();
@@ -35,7 +36,7 @@ export function MinorExpensesPage() {
 
   const [modalOpen, setModalOpen] = useState(false);
 
-  const { register, control, handleSubmit, reset, formState: { errors } } = useForm<FormValues>({ resolver: zodResolver(schema) });
+  const { register, control, handleSubmit, reset, setError, formState: { errors } } = useForm<FormValues>({ resolver: zodResolver(schema) });
 
   function openCreate() {
     reset({ categoryId: '', description: '', amount: 0, manualNcf: '', notes: '' });
@@ -50,7 +51,7 @@ export function MinorExpensesPage() {
           klaraToast.success('Gasto menor registrado');
           setModalOpen(false);
         },
-        onError: (err: Error) => klaraToast.error(err.message),
+        onError: err => handleFormMutationError<FormValues>(err, setError),
       }
     );
   }
@@ -58,14 +59,14 @@ export function MinorExpensesPage() {
   function onIssue(expense: MinorExpense) {
     issueExpense.mutate(expense.minorExpenseId, {
       onSuccess: () => klaraToast.success('Gasto emitido'),
-      onError: (err: Error) => klaraToast.error(err.message),
+      onError: err => handleFormMutationError(err),
     });
   }
 
   function onVoid(expense: MinorExpense) {
     voidExpense.mutate(expense.minorExpenseId, {
       onSuccess: () => klaraToast.success('Gasto anulado'),
-      onError: (err: Error) => klaraToast.error(err.message),
+      onError: err => handleFormMutationError(err),
     });
   }
 
@@ -110,7 +111,15 @@ export function MinorExpensesPage() {
         </Button>
       </div>
 
-      <Table columns={columns} rows={expenses ?? []} rowKey={e => e.minorExpenseId} loading={isLoading} />
+      <Table
+        columns={columns}
+        rows={expenses ?? []}
+        rowKey={e => e.minorExpenseId}
+        loading={isLoading}
+        errorMessage={isError ? 'No se pudieron cargar los gastos menores.' : undefined}
+        onRetry={isError ? () => refetch() : undefined}
+        emptyMessage="No hay gastos menores registrados"
+      />
 
       <Modal
         open={modalOpen}

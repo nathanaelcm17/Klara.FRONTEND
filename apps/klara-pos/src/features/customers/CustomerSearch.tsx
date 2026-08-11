@@ -12,7 +12,7 @@ export function CustomerSearch() {
   const [showNewCustomer, setShowNewCustomer] = useState(false);
   const [open, setOpen] = useState(false);
   const setCustomer = usePosStore(s => s.setCustomer);
-  const { data: results, isFetching } = useCustomerSearch(query);
+  const { data: results, isFetching, isError, refetch } = useCustomerSearch(query);
 
   async function handleSelect(result: CustomerSearchResult) {
     const customer: Customer = await customersApi.getById(result.customerId);
@@ -26,6 +26,7 @@ export function CustomerSearch() {
       <div className="flex gap-2">
         <div className="flex-1">
           <Input
+            id="customer-search-input"
             icon={<Search size={16} />}
             placeholder="Buscar cliente por nombre o teléfono..."
             value={query}
@@ -48,7 +49,14 @@ export function CustomerSearch() {
 
       {open && query.trim().length >= 2 && (
         <div className="absolute z-10 mt-1 w-full bg-white border border-border rounded-card shadow-card max-h-64 overflow-y-auto">
-          {results?.length ? (
+          {isError ? (
+            <div className="px-4 py-3">
+              <p className="text-caption text-danger-text">No se pudo buscar clientes.</p>
+              <button onClick={() => refetch()} className="mt-2 text-caption text-primary font-semibold hover:underline">
+                Reintentar
+              </button>
+            </div>
+          ) : results?.length ? (
             results.map(r => (
               <button
                 key={r.customerId}

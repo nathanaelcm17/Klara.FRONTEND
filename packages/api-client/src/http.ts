@@ -1,6 +1,7 @@
 /// <reference types="vite/client" />
 import axios, { type AxiosRequestConfig } from 'axios';
 import { getAccessToken, refreshSession, logoutSession } from './authSession';
+import { ApiClientError, mapApiErrorMessage, type ApiErrorCode, type ApiFieldErrors } from './errors';
 
 const rawHttp = axios.create({
   baseURL: import.meta.env.VITE_API_URL ?? 'http://localhost:5000',
@@ -29,8 +30,29 @@ rawHttp.interceptors.response.use(
         logoutSession();
       }
     }
-    const message = error.response?.data?.errorMessage ?? 'Error de conexión';
-    throw new Error(message);
+
+    const status = error.response?.status as number | undefined;
+    const payload = error.response?.data as
+      | {
+          errorCode?: string;
+          errorMessage?: string;
+          errors?: ApiFieldErrors;
+        }
+      | undefined;
+
+    const fallback = payload?.errorMessage ?? 'Error de conexión';
+
+    let code: ApiErrorCode;
+    if (payload?.errorCode === 'VALIDATION_ERROR') code = 'VALIDATION_ERROR';
+    else if (payload?.errorCode === 'UNAUTHORIZED') code = 'UNAUTHORIZED';
+    else if (payload?.errorCode === 'FORBIDDEN') code = 'FORBIDDEN';
+    else if (payload?.errorCode === 'CONFLICT') code = 'CONFLICT';
+    else if (payload?.errorCode === 'BUSINESS_RULE') code = 'BUSINESS_RULE';
+    else if (!status) code = 'NETWORK_ERROR';
+    else code = 'UNKNOWN_ERROR';
+
+    const message = mapApiErrorMessage(code, fallback);
+    throw new ApiClientError(message, code, status, payload?.errors);
   }
 );
 

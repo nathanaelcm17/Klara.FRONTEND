@@ -1,5 +1,6 @@
 export * from './http';
 export * from './authSession';
+export * from './errors';
 
 export * from './auth.api';
 export * from './tenant.api';

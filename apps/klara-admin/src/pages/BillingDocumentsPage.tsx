@@ -16,6 +16,7 @@ import {
   useEmitBillingDocument,
   useVoidBillingDocument,
 } from '../features/billing/useBillingDocuments';
+import { handleFormMutationError } from '../lib/formError';
 
 const schema = z.object({
   documentKind: z.enum(['invoice', 'receipt']),
@@ -44,7 +45,7 @@ const STATUS_TONES: Record<BillingDocumentStatus, 'neutral' | 'process' | 'succe
 const KIND_LABELS: Record<string, string> = { invoice: 'Factura', receipt: 'Recibo', credit_note: 'Nota de crédito', debit_note: 'Nota de débito' };
 
 export function BillingDocumentsPage() {
-  const { data: documents, isLoading } = useBillingDocuments();
+  const { data: documents, isLoading, isError, refetch } = useBillingDocuments();
   const { data: taxes } = useTaxes();
   const { data: paymentMethods } = usePaymentMethods();
   const { data: series } = useFiscalSeries();
@@ -60,7 +61,7 @@ export function BillingDocumentsPage() {
   const [detail, setDetail] = useState<BillingDocument | null>(null);
   const [seriesChoice, setSeriesChoice] = useState('');
 
-  const { register, control, handleSubmit, reset, formState: { errors } } = useForm<FormValues>({
+  const { register, control, handleSubmit, reset, setError, formState: { errors } } = useForm<FormValues>({
     resolver: zodResolver(schema),
     defaultValues: { documentKind: 'invoice', items: [{ description: '', quantity: 1, unitPrice: 0, taxId: '' }] },
   });
@@ -87,7 +88,7 @@ export function BillingDocumentsPage() {
           klaraToast.success('Documento creado en borrador');
           setModalOpen(false);
         },
-        onError: (err: Error) => klaraToast.error(err.message),
+        onError: err => handleFormMutationError<FormValues>(err, setError),
       }
     );
   }
@@ -106,7 +107,7 @@ export function BillingDocumentsPage() {
           klaraToast.success(doc.ncf ? `Documento emitido — NCF ${doc.ncf}` : 'Documento emitido');
           setEmitTarget(null);
         },
-        onError: (err: Error) => klaraToast.error(err.message),
+        onError: err => handleFormMutationError(err),
       }
     );
   }
@@ -125,7 +126,7 @@ export function BillingDocumentsPage() {
           klaraToast.success('Pago registrado');
           setPayTarget(null);
         },
-        onError: (err: Error) => klaraToast.error(err.message),
+        onError: err => handleFormMutationError<PaymentFormValues>(err, payForm.setError),
       }
     );
   }
@@ -135,7 +136,7 @@ export function BillingDocumentsPage() {
       { id: doc.billingDocumentId, reason: 'Anulado desde backoffice' },
       {
         onSuccess: () => klaraToast.success('Documento anulado'),
-        onError: (err: Error) => klaraToast.error(err.message),
+        onError: err => handleFormMutationError(err),
       }
     );
   }
@@ -151,7 +152,7 @@ export function BillingDocumentsPage() {
       },
       {
         onSuccess: () => klaraToast.success('Nota de crédito creada en borrador — recuerda emitirla'),
-        onError: (err: Error) => klaraToast.error(err.message),
+        onError: err => handleFormMutationError(err),
       }
     );
   }
@@ -213,7 +214,16 @@ export function BillingDocumentsPage() {
         </Button>
       </div>
 
-      <Table columns={columns} rows={documents ?? []} rowKey={d => d.billingDocumentId} loading={isLoading} onRowClick={setDetail} />
+      <Table
+        columns={columns}
+        rows={documents ?? []}
+        rowKey={d => d.billingDocumentId}
+        loading={isLoading}
+        errorMessage={isError ? 'No se pudieron cargar los documentos de facturación.' : undefined}
+        onRetry={isError ? () => refetch() : undefined}
+        emptyMessage="No hay documentos de facturación registrados"
+        onRowClick={setDetail}
+      />
 
       <Modal
         open={modalOpen}

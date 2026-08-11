@@ -32,7 +32,11 @@ export function CatalogGrid() {
       <div className="grid grid-cols-3 gap-3 overflow-y-auto pr-1">
         {isLoading
           ? Array.from({ length: 6 }).map((_, i) => <Skeleton key={i} className="h-28" />)
-          : items?.map(item => <CatalogItemCard key={item.itemId} item={item} onAdd={handleAdd} />)}
+          : items?.length
+            ? items.map(item => <CatalogItemCard key={item.itemId} item={item} onAdd={handleAdd} />)
+            : <div className="col-span-3 rounded-card border border-dashed border-border bg-white px-4 py-8 text-center">
+                <p className="text-body text-slate-500">No hay servicios para esta categoría.</p>
+              </div>}
       </div>
     </div>
   );

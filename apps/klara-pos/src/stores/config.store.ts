@@ -5,6 +5,7 @@ interface ConfigStore {
   config: TenantConfig | null;
   loading: boolean;
   setConfig: (config: TenantConfig) => void;
+  clearConfig: () => void;
   setLoading: (loading: boolean) => void;
 
   // Helpers derivados — evitan acceder a config?.verticalType?.orderItemLabel en todos lados
@@ -19,6 +20,7 @@ export const useConfigStore = create<ConfigStore>((set, get) => ({
   loading: false,
 
   setConfig: config => set({ config }),
+  clearConfig: () => set({ config: null }),
   setLoading: loading => set({ loading }),
 
   getLabel: key => {

@@ -7,6 +7,7 @@ import { POSPage } from './pages/POSPage';
 import { OrdersPage } from './pages/OrdersPage';
 import { ProductionPage } from './pages/ProductionPage';
 import { POSLayout } from './layout/POSLayout';
+import { AppShellGate } from './components/AppShellGate';
 import './lib/authBootstrap';
 
 const queryClient = new QueryClient({
@@ -23,22 +24,24 @@ function ProtectedRoute({ children }: { children: React.ReactNode }) {
 export function App() {
   return (
     <QueryClientProvider client={queryClient}>
-      <BrowserRouter>
-        <Routes>
-          <Route path="/login" element={<LoginPage />} />
-          <Route
-            element={
-              <ProtectedRoute>
-                <POSLayout />
-              </ProtectedRoute>
-            }
-          >
-            <Route path="/" element={<POSPage />} />
-            <Route path="/ordenes" element={<OrdersPage />} />
-            <Route path="/produccion" element={<ProductionPage />} />
-          </Route>
-        </Routes>
-      </BrowserRouter>
+      <AppShellGate>
+        <BrowserRouter>
+          <Routes>
+            <Route path="/login" element={<LoginPage />} />
+            <Route
+              element={
+                <ProtectedRoute>
+                  <POSLayout />
+                </ProtectedRoute>
+              }
+            >
+              <Route path="/" element={<POSPage />} />
+              <Route path="/ordenes" element={<OrdersPage />} />
+              <Route path="/produccion" element={<ProductionPage />} />
+            </Route>
+          </Routes>
+        </BrowserRouter>
+      </AppShellGate>
       <KlaraToaster />
     </QueryClientProvider>
   );

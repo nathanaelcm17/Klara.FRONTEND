@@ -6,6 +6,7 @@ import { Button, Input, Modal, StatusBadge, Table, klaraToast, type TableColumn 
 import { Plus, Trash2 } from 'lucide-react';
 import type { Supplier } from '@klara/api-client';
 import { useCreateSupplier, useDeleteSupplier, useSuppliers, useUpdateSupplier } from '../features/inventory/useSuppliers';
+import { handleFormMutationError } from '../lib/formError';
 
 const schema = z.object({
   name: z.string().min(1, 'Requerido').max(200),
@@ -19,7 +20,7 @@ const schema = z.object({
 type FormValues = z.infer<typeof schema>;
 
 export function SuppliersPage() {
-  const { data: suppliers, isLoading } = useSuppliers();
+  const { data: suppliers, isLoading, isError, refetch } = useSuppliers();
   const createSupplier = useCreateSupplier();
   const updateSupplier = useUpdateSupplier();
   const deleteSupplier = useDeleteSupplier();
@@ -31,6 +32,7 @@ export function SuppliersPage() {
     register,
     handleSubmit,
     reset,
+    setError,
     formState: { errors },
   } = useForm<FormValues>({ resolver: zodResolver(schema) });
 
@@ -70,7 +72,7 @@ export function SuppliersPage() {
             klaraToast.success('Proveedor actualizado');
             setModalOpen(false);
           },
-          onError: (err: Error) => klaraToast.error(err.message),
+          onError: err => handleFormMutationError<FormValues>(err, setError),
         }
       );
     } else {
@@ -79,7 +81,7 @@ export function SuppliersPage() {
           klaraToast.success('Proveedor creado');
           setModalOpen(false);
         },
-        onError: (err: Error) => klaraToast.error(err.message),
+        onError: err => handleFormMutationError<FormValues>(err, setError),
       });
     }
   }
@@ -91,7 +93,7 @@ export function SuppliersPage() {
         klaraToast.success('Proveedor eliminado');
         setModalOpen(false);
       },
-      onError: (err: Error) => klaraToast.error(err.message),
+      onError: err => handleFormMutationError(err),
     });
   }
 
@@ -115,7 +117,16 @@ export function SuppliersPage() {
         </Button>
       </div>
 
-      <Table columns={columns} rows={suppliers ?? []} rowKey={s => s.supplierId} loading={isLoading} onRowClick={openEdit} />
+      <Table
+        columns={columns}
+        rows={suppliers ?? []}
+        rowKey={s => s.supplierId}
+        loading={isLoading}
+        errorMessage={isError ? 'No se pudieron cargar los proveedores.' : undefined}
+        onRetry={isError ? () => refetch() : undefined}
+        emptyMessage="No hay proveedores registrados"
+        onRowClick={openEdit}
+      />
 
       <Modal
         open={modalOpen}

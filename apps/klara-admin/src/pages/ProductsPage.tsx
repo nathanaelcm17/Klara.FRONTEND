@@ -8,6 +8,7 @@ import type { CatalogItem } from '@klara/api-client';
 import { useCategories } from '../features/catalog/useCategories';
 import { useCreateItem, useDeleteItem, useItems, useUpdateItem } from '../features/catalog/useItems';
 import { useSuppliers } from '../features/inventory/useSuppliers';
+import { handleFormMutationError } from '../lib/formError';
 
 const schema = z.object({
   categoryId: z.string().optional(),
@@ -24,7 +25,7 @@ const schema = z.object({
 type FormValues = z.infer<typeof schema>;
 
 export function ProductsPage() {
-  const { data: items, isLoading } = useItems();
+  const { data: items, isLoading, isError, refetch } = useItems();
   const { data: categories } = useCategories();
   const { data: suppliers } = useSuppliers();
   const createItem = useCreateItem();
@@ -40,6 +41,7 @@ export function ProductsPage() {
     control,
     reset,
     watch,
+    setError,
     formState: { errors },
   } = useForm<FormValues>({
     resolver: zodResolver(schema),
@@ -90,7 +92,7 @@ export function ProductsPage() {
             klaraToast.success('Producto actualizado');
             setModalOpen(false);
           },
-          onError: (err: Error) => klaraToast.error(err.message),
+          onError: err => handleFormMutationError<FormValues>(err, setError),
         }
       );
     } else {
@@ -99,7 +101,7 @@ export function ProductsPage() {
           klaraToast.success('Producto creado');
           setModalOpen(false);
         },
-        onError: (err: Error) => klaraToast.error(err.message),
+        onError: err => handleFormMutationError<FormValues>(err, setError),
       });
     }
   }
@@ -111,7 +113,7 @@ export function ProductsPage() {
         klaraToast.success('Producto eliminado');
         setModalOpen(false);
       },
-      onError: (err: Error) => klaraToast.error(err.message),
+      onError: err => handleFormMutationError(err),
     });
   }
 
@@ -154,7 +156,16 @@ export function ProductsPage() {
         </Button>
       </div>
 
-      <Table columns={columns} rows={items ?? []} rowKey={i => i.itemId} loading={isLoading} onRowClick={openEdit} />
+      <Table
+        columns={columns}
+        rows={items ?? []}
+        rowKey={i => i.itemId}
+        loading={isLoading}
+        errorMessage={isError ? 'No se pudo cargar el catálogo de productos.' : undefined}
+        onRetry={isError ? () => refetch() : undefined}
+        emptyMessage="No hay productos registrados"
+        onRowClick={openEdit}
+      />
 
       <Modal
         open={modalOpen}

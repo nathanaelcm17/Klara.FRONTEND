@@ -6,6 +6,7 @@ import { Button, Input, Modal, StatusBadge, Table, klaraToast, type TableColumn 
 import { Plus } from 'lucide-react';
 import type { Tax } from '@klara/api-client';
 import { useCreateTax, useTaxes, useUpdateTax } from '../features/billing/useTaxes';
+import { handleFormMutationError } from '../lib/formError';
 
 const schema = z.object({
   name: z.string().min(1, 'Requerido').max(100),
@@ -17,14 +18,14 @@ const schema = z.object({
 type FormValues = z.infer<typeof schema>;
 
 export function TaxesPage() {
-  const { data: taxes, isLoading } = useTaxes();
+  const { data: taxes, isLoading, isError, refetch } = useTaxes();
   const createTax = useCreateTax();
   const updateTax = useUpdateTax();
 
   const [editing, setEditing] = useState<Tax | null>(null);
   const [modalOpen, setModalOpen] = useState(false);
 
-  const { register, handleSubmit, reset, formState: { errors } } = useForm<FormValues>({ resolver: zodResolver(schema) });
+  const { register, handleSubmit, reset, setError, formState: { errors } } = useForm<FormValues>({ resolver: zodResolver(schema) });
 
   function openCreate() {
     setEditing(null);
@@ -48,7 +49,7 @@ export function TaxesPage() {
             klaraToast.success('Impuesto actualizado');
             setModalOpen(false);
           },
-          onError: (err: Error) => klaraToast.error(err.message),
+          onError: err => handleFormMutationError<FormValues>(err, setError),
         }
       );
     } else {
@@ -59,7 +60,7 @@ export function TaxesPage() {
             klaraToast.success('Impuesto creado');
             setModalOpen(false);
           },
-          onError: (err: Error) => klaraToast.error(err.message),
+          onError: err => handleFormMutationError<FormValues>(err, setError),
         }
       );
     }
@@ -84,7 +85,16 @@ export function TaxesPage() {
         </Button>
       </div>
 
-      <Table columns={columns} rows={taxes ?? []} rowKey={t => t.taxId} loading={isLoading} onRowClick={openEdit} />
+      <Table
+        columns={columns}
+        rows={taxes ?? []}
+        rowKey={t => t.taxId}
+        loading={isLoading}
+        errorMessage={isError ? 'No se pudieron cargar los impuestos.' : undefined}
+        onRetry={isError ? () => refetch() : undefined}
+        emptyMessage="No hay impuestos configurados"
+        onRowClick={openEdit}
+      />
 
       <Modal
         open={modalOpen}

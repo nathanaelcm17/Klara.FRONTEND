@@ -5,6 +5,7 @@ interface ConfigStore {
   config: TenantConfig | null;
   loading: boolean;
   setConfig: (config: TenantConfig) => void;
+  clearConfig: () => void;
   setLoading: (loading: boolean) => void;
 
   getLabel: (key: keyof TenantConfig['verticalType']) => string;
@@ -17,6 +18,7 @@ export const useConfigStore = create<ConfigStore>((set, get) => ({
   loading: false,
 
   setConfig: config => set({ config }),
+  clearConfig: () => set({ config: null }),
   setLoading: loading => set({ loading }),
 
   getLabel: key => {

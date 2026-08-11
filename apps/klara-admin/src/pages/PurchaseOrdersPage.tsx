@@ -14,6 +14,7 @@ import {
   useIssuePurchaseOrder,
   usePurchaseOrders,
 } from '../features/purchasing/usePurchaseOrders';
+import { handleFormMutationError } from '../lib/formError';
 
 const schema = z.object({
   supplierId: z.string().min(1, 'Selecciona un proveedor'),
@@ -46,7 +47,7 @@ const STATUS_TONES: Record<PurchaseOrderStatus, 'neutral' | 'process' | 'success
 };
 
 export function PurchaseOrdersPage() {
-  const { data: orders, isLoading } = usePurchaseOrders();
+  const { data: orders, isLoading, isError, refetch } = usePurchaseOrders();
   const { data: suppliers } = useSuppliers();
   const { data: items } = useItems();
   const createOrder = useCreatePurchaseOrder();
@@ -57,7 +58,7 @@ export function PurchaseOrdersPage() {
   const [modalOpen, setModalOpen] = useState(false);
   const [detail, setDetail] = useState<PurchaseOrder | null>(null);
 
-  const { register, control, handleSubmit, reset, formState: { errors } } = useForm<FormValues>({
+  const { register, control, handleSubmit, reset, setError, formState: { errors } } = useForm<FormValues>({
     resolver: zodResolver(schema),
     defaultValues: { items: [{ itemId: '', quantity: 1, unitCost: 0 }] },
   });
@@ -76,7 +77,7 @@ export function PurchaseOrdersPage() {
           klaraToast.success('Orden de compra creada');
           setModalOpen(false);
         },
-        onError: (err: Error) => klaraToast.error(err.message),
+        onError: err => handleFormMutationError<FormValues>(err, setError),
       }
     );
   }
@@ -84,21 +85,21 @@ export function PurchaseOrdersPage() {
   function onIssue(order: PurchaseOrder) {
     issueOrder.mutate(order.purchaseOrderId, {
       onSuccess: () => klaraToast.success('Orden emitida'),
-      onError: (err: Error) => klaraToast.error(err.message),
+      onError: err => handleFormMutationError(err),
     });
   }
 
   function onCancel(order: PurchaseOrder) {
     cancelOrder.mutate(order.purchaseOrderId, {
       onSuccess: () => klaraToast.success('Orden cancelada'),
-      onError: (err: Error) => klaraToast.error(err.message),
+      onError: err => handleFormMutationError(err),
     });
   }
 
   function onConvert(order: PurchaseOrder) {
     convertToInvoice.mutate(order, {
       onSuccess: () => klaraToast.success('Factura de compra creada a partir de la orden'),
-      onError: (err: Error) => klaraToast.error(err.message),
+      onError: err => handleFormMutationError(err),
     });
   }
 
@@ -148,7 +149,16 @@ export function PurchaseOrdersPage() {
         </Button>
       </div>
 
-      <Table columns={columns} rows={orders ?? []} rowKey={o => o.purchaseOrderId} loading={isLoading} onRowClick={setDetail} />
+      <Table
+        columns={columns}
+        rows={orders ?? []}
+        rowKey={o => o.purchaseOrderId}
+        loading={isLoading}
+        errorMessage={isError ? 'No se pudieron cargar las órdenes de compra.' : undefined}
+        onRetry={isError ? () => refetch() : undefined}
+        emptyMessage="No hay órdenes de compra registradas"
+        onRowClick={setDetail}
+      />
 
       <Modal
         open={modalOpen}

@@ -5,6 +5,7 @@ import { useNavigate } from 'react-router-dom';
 import { Button, Input, klaraToast } from '@klara/ui';
 import { Building2, Lock, Mail } from 'lucide-react';
 import { useLogin } from './useLogin';
+import { asApiClientError } from '@klara/api-client';
 
 const loginSchema = z.object({
   tenantSlug: z.string().min(2, 'Requerido'),
@@ -20,13 +21,24 @@ export function LoginForm() {
   const {
     register,
     handleSubmit,
+    setError,
     formState: { errors },
   } = useForm<LoginFormValues>({ resolver: zodResolver(loginSchema) });
 
   function onSubmit(values: LoginFormValues) {
     mutate(values, {
       onSuccess: () => navigate('/'),
-      onError: (err: Error) => klaraToast.error(err.message),
+      onError: err => {
+        const apiError = asApiClientError(err);
+        if (apiError?.fieldErrors) {
+          for (const [field, messages] of Object.entries(apiError.fieldErrors)) {
+            if (field === 'tenantSlug' || field === 'email' || field === 'password') {
+              setError(field, { message: messages[0] });
+            }
+          }
+        }
+        klaraToast.error(apiError?.message ?? 'No se pudo iniciar sesión');
+      },
     });
   }
 

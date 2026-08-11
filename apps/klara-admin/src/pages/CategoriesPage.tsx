@@ -6,6 +6,7 @@ import { Button, Input, Modal, StatusBadge, Table, klaraToast, type TableColumn 
 import { Plus, Trash2 } from 'lucide-react';
 import type { CatalogCategory } from '@klara/api-client';
 import { useCategories, useCreateCategory, useDeleteCategory, useUpdateCategory } from '../features/catalog/useCategories';
+import { handleFormMutationError } from '../lib/formError';
 
 const schema = z.object({
   name: z.string().min(1, 'Requerido').max(100),
@@ -16,7 +17,7 @@ const schema = z.object({
 type FormValues = z.infer<typeof schema>;
 
 export function CategoriesPage() {
-  const { data: categories, isLoading } = useCategories();
+  const { data: categories, isLoading, isError, refetch } = useCategories();
   const createCategory = useCreateCategory();
   const updateCategory = useUpdateCategory();
   const deleteCategory = useDeleteCategory();
@@ -28,6 +29,7 @@ export function CategoriesPage() {
     register,
     handleSubmit,
     reset,
+    setError,
     formState: { errors },
   } = useForm<FormValues>({ resolver: zodResolver(schema) });
 
@@ -53,7 +55,7 @@ export function CategoriesPage() {
             klaraToast.success('Categoría actualizada');
             setModalOpen(false);
           },
-          onError: (err: Error) => klaraToast.error(err.message),
+          onError: err => handleFormMutationError<FormValues>(err, setError),
         }
       );
     } else {
@@ -62,7 +64,7 @@ export function CategoriesPage() {
           klaraToast.success('Categoría creada');
           setModalOpen(false);
         },
-        onError: (err: Error) => klaraToast.error(err.message),
+        onError: err => handleFormMutationError<FormValues>(err, setError),
       });
     }
   }
@@ -74,7 +76,7 @@ export function CategoriesPage() {
         klaraToast.success('Categoría eliminada');
         setModalOpen(false);
       },
-      onError: (err: Error) => klaraToast.error(err.message),
+      onError: err => handleFormMutationError(err),
     });
   }
 
@@ -97,7 +99,16 @@ export function CategoriesPage() {
         </Button>
       </div>
 
-      <Table columns={columns} rows={categories ?? []} rowKey={c => c.categoryId} loading={isLoading} onRowClick={openEdit} />
+      <Table
+        columns={columns}
+        rows={categories ?? []}
+        rowKey={c => c.categoryId}
+        loading={isLoading}
+        errorMessage={isError ? 'No se pudieron cargar las categorías.' : undefined}
+        onRetry={isError ? () => refetch() : undefined}
+        emptyMessage="No hay categorías registradas"
+        onRowClick={openEdit}
+      />
 
       <Modal
         open={modalOpen}
